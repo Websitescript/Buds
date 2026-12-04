@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.Buds" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#EDEDEF</item>
+        <item name="android:statusBarColor">#EDEDEF</item>
+        <item name="android:navigationBarColor">#EDEDEF</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>
