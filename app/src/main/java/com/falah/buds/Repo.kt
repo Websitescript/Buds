@@ -1,10 +1,12 @@
 package com.falah.buds
 
+import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.content.Context
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -70,7 +72,10 @@ object EarbudsRepo {
     private fun note(m: String) { state.update { it.copy(msg = m) }; log("! $m") }
 
     // ---- command table (user-editable in Protocol screen) ----
-    fun cmd(k: String): String = p.getString("cmd.${state.value.brand.name}.$k", "") ?: ""
+    fun cmd(k: String): String {
+        val v = p.getString("cmd.${state.value.brand.name}.$k", "") ?: ""
+        return if (v.isNotBlank()) v else (DEFAULTS[state.value.brand]?.get(k) ?: "")
+    }
     fun setCmd(k: String, v: String) { p.edit().putString("cmd.${state.value.brand.name}.$k", v).apply() }
 
     private fun send(key: String, tokens: Map<String, String> = emptyMap()): Boolean {
@@ -99,7 +104,10 @@ object EarbudsRepo {
         val ok = l.connect()
         link = if (ok) l else null
         upd { it.copy(connecting = false, connected = ok) }
-        if (ok) state.update { it.copy(msg = "") } else note("Couldn't connect (wrong UUID/out of range?)")
+        if (ok) {
+            state.update { it.copy(msg = "") }
+            for (k in listOf("init_1", "init_2")) { if (cmd(k).isNotBlank()) { send(k); delay(1500) } }
+        } else note("Couldn't connect (wrong UUID/out of range?)")
         return ok
     }
 
@@ -185,5 +193,17 @@ object EarbudsRepo {
 
     fun stopRing() {
         scope.launch { if (ensureConnected() && send("ring_stop")) upd { it.copy(ringing = "") } }
+    }
+
+    @SuppressLint("MissingPermission")
+    fun listUuids() {
+        scope.launch {
+            val dev = runCatching { BluetoothAdapter.getDefaultAdapter()?.getRemoteDevice(state.value.address) }.getOrNull()
+            if (dev == null) { note("Select a device first (Devices)"); return@launch }
+            runCatching { dev.fetchUuidsWithSdp() }
+            delay(3000)
+            val u = runCatching { dev.uuids?.map { it.toString() } }.getOrNull() ?: emptyList()
+            log("SDP UUIDs (${u.size}):\n" + u.joinToString("\n"))
+        }
     }
 }

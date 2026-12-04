@@ -37,7 +37,7 @@ val COMMAND_KEYS: List<String> =
         "cam_shutter_on", "cam_shutter_off", "cam_open_on", "cam_open_off",
         "ring_L", "ring_R", "ring_stop", "btn") +
     EQ_PRESETS.map { "eq_$it" } +
-    listOf("bat_rule", "rx_find_phone")
+    listOf("init_1", "init_2", "bat_rule", "rx_find_phone")
 
 fun parseHex(s: String): ByteArray? {
     val c = s.filter { it.isLetterOrDigit() }
@@ -93,3 +93,15 @@ class RfcommLink(
         sock = null
     }
 }
+
+/** Starting guesses from the public OPPO/OnePlus ("OPO") protocol research. Unverified on realme Buds T300. */
+val DEFAULTS: Map<Brand, Map<String, String>> = mapOf(
+    Brand.REALME to mapOf(
+        "uuid" to "00001107-D102-11E1-9B23-00025B00A5A5",
+        "init_1" to "AA070000000123000012",
+        "init_2" to "AA0C0000008541050000B550A069",
+        "noise_ANC" to "AA0A00000404440300010101",
+        "noise_TRANSPARENCY" to "AA0A00000404420300010102",
+        "noise_OFF" to "AA0A00000404400300010104"
+    )
+)

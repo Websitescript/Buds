@@ -308,7 +308,7 @@ class MainActivity : ComponentActivity() {
 @Composable fun ProtocolScreen(st: State, back: () -> Unit) = Page("Protocol & debug", back) {
     M("Profile: ${st.brand.label}", 13, Red)
     Spacer(Modifier.height(6.dp))
-    M("Enter each command as hex (e.g. AA0701…). Leave blank = not mapped. 'btn' accepts {S} side, {G} gesture, {A} action tokens. " +
+    M("realme starts with guessed OPPO-protocol values (unverified on T300). Enter each command as hex; init_1/init_2 are sent after connecting. Blank = default/unmapped. 'btn' accepts {S} side, {G} gesture, {A} action tokens. " +
         "bat_rule looks like  AA:5,6,7  (frame header : left,right,case byte positions). rx_find_phone = hex the buds send for Find-my-phone.", 11, Grey)
     Spacer(Modifier.height(12.dp))
     COMMAND_KEYS.forEach { k ->
@@ -319,6 +319,7 @@ class MainActivity : ComponentActivity() {
     Spacer(Modifier.height(12.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Button({ EarbudsRepo.connectNow() }, colors = ButtonDefaults.buttonColors(containerColor = Ink)) { M("Reconnect", 13, Color.White) }
+        Button({ EarbudsRepo.listUuids() }, colors = ButtonDefaults.buttonColors(containerColor = Ink)) { M("Read UUIDs", 13, Color.White) }
     }
     Spacer(Modifier.height(12.dp))
     M("PACKET LOG (newest first)", 11, Grey)
