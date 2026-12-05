@@ -97,7 +97,7 @@ class RfcommLink(
 /** Starting guesses from the public OPPO/OnePlus ("OPO") protocol research. Unverified on realme Buds T300. */
 val DEFAULTS: Map<Brand, Map<String, String>> = mapOf(
     Brand.REALME to mapOf(
-        "uuid" to "00001107-D102-11E1-9B23-00025B00A5A5",
+        "uuid" to "0000079A-D102-11E1-9B23-00025B00A5A5",
         "init_1" to "AA070000000123000012",
         "init_2" to "AA0C0000008541050000B550A069",
         "noise_ANC" to "AA0A00000404440300010101",

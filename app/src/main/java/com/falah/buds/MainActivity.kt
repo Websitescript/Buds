@@ -14,6 +14,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -83,6 +84,13 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@Composable fun Chip(t: String, sel: Boolean, onClick: () -> Unit) {
+    Box(Modifier.clip(RoundedCornerShape(20.dp)).background(if (sel) Ink else Color.White)
+        .clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 9.dp)) {
+        M(t, 12, if (sel) Color.White else Ink)
+    }
+}
+
 @Composable fun App() {
     val st by EarbudsRepo.state.collectAsState()
     var screen by remember { mutableStateOf("home") }
@@ -98,32 +106,32 @@ class MainActivity : ComponentActivity() {
             "findphone" -> FindPhoneScreen(back)
             "devices" -> DevicesScreen(st, back)
             "protocol" -> ProtocolScreen(st, back)
+            "calib" -> CalibScreen(st, back)
         }
     }
 }
 
-@Composable fun Hero() {
-    Canvas(Modifier.fillMaxWidth().height(170.dp)) {
-        val w = size.width; val h = size.height
-        val line = Color(0xFFBDBDC3)
-        fun bud(cx: Float, flip: Float) {
-            val c = Offset(cx, h * 0.34f)
-            drawCircle(line, 34.dp.toPx(), c, style = Stroke(2.5f))
-            drawCircle(line, 21.dp.toPx(), c, style = Stroke(2.5f))
-            drawRoundRect(line, Offset(cx - 9.dp.toPx() + flip * 16.dp.toPx(), h * 0.34f),
-                Size(18.dp.toPx(), 78.dp.toPx()), CornerRadius(9.dp.toPx()), style = Stroke(2.5f))
-            drawCircle(Red, 4.dp.toPx(), c)
-        }
-        bud(w * 0.32f, -1f); bud(w * 0.68f, 1f)
+@Composable fun Bud(flip: Boolean) {
+    Canvas(Modifier.size(width = 90.dp, height = 130.dp)) {
+        val line = Color(0xFFB4B4BA); val sw = Stroke(2.5f)
+        val hc = Offset(size.width / 2, 34.dp.toPx())
+        val dx = if (flip) 14.dp.toPx() else -14.dp.toPx()
+        drawRoundRect(Color.White, Offset(hc.x + dx - 9.dp.toPx(), hc.y), Size(18.dp.toPx(), 86.dp.toPx()), CornerRadius(9.dp.toPx()))
+        drawRoundRect(line, Offset(hc.x + dx - 9.dp.toPx(), hc.y), Size(18.dp.toPx(), 86.dp.toPx()), CornerRadius(9.dp.toPx()), style = sw)
+        drawCircle(Color.White, 30.dp.toPx(), hc)
+        drawCircle(line, 30.dp.toPx(), hc, style = sw)
+        drawCircle(line, 18.dp.toPx(), hc, style = sw)
+        drawCircle(Red, 4.dp.toPx(), Offset(hc.x, hc.y - 22.dp.toPx()))
     }
 }
 
-@Composable fun Battery(label: String, p: Int, m: Modifier = Modifier) {
-    Column(m, horizontalAlignment = Alignment.CenterHorizontally) {
+@Composable fun BudCol(label: String, p: Int, flip: Boolean) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Bud(flip)
         M(label, 11, Grey)
-        M(if (p < 0) "--" else "$p%", 18, w = FontWeight.Medium)
+        M(if (p < 0) "--" else "$p%", 17, w = FontWeight.Medium)
         Spacer(Modifier.height(4.dp))
-        Box(Modifier.width(56.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFFD5D5D9))) {
+        Box(Modifier.width(48.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFFD5D5D9))) {
             if (p > 0) Box(Modifier.fillMaxWidth(p.coerceAtMost(100) / 100f).fillMaxHeight().background(if (p <= 20) Red else Ink))
         }
     }
@@ -150,53 +158,84 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable fun Home(st: State, go: (String) -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-        Column(Modifier.fillMaxWidth().padding(top = 16.dp).clickable { go("devices") }, horizontalAlignment = Alignment.CenterHorizontally) {
-            M(st.name.lowercase(), 20, w = FontWeight.Medium)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Column(Modifier.fillMaxWidth().padding(top = 14.dp).clickable { go("devices") }, horizontalAlignment = Alignment.CenterHorizontally) {
+            M(st.name.lowercase(), 18, w = FontWeight.Medium)
             M(if (st.connecting) "connecting…" else if (st.connected) "● connected" else "○ tap to connect", 11,
                 if (st.connected) Color(0xFF2E9E3E) else Grey)
         }
-        if (st.msg.isNotEmpty()) M(st.msg, 11, Red, m = Modifier.padding(top = 6.dp))
-        Hero()
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            Battery("L", st.left); Battery("CASE", st.case); Battery("R", st.right)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            st.saved.forEach { d ->
+                Chip("${d.brand.label} · ${d.name}".take(24), d.addr == st.address && st.brand != Brand.DEMO) { EarbudsRepo.switchTo(d.addr) }
+            }
+            Chip(if (st.saved.isEmpty()) "+ add headset" else "+", false) { go("devices") }
         }
-        Spacer(Modifier.height(20.dp))
+        if (st.msg.isNotEmpty()) M(st.msg, 11, Red, m = Modifier.padding(horizontal = 20.dp))
 
-        Card2 {
-            M("NOISE CONTROL", 11, Grey)
-            M(st.noise.label, 18, w = FontWeight.Medium, m = Modifier.padding(vertical = 6.dp))
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Color(0xFFE4E4E7)).padding(4.dp)) {
-                st.brand.modes.forEach { n ->
-                    val sel = st.noise == n
-                    Box(Modifier.weight(1f).height(44.dp)
-                        .then(if (sel) Modifier.shadow(2.dp, RoundedCornerShape(24.dp)).background(Color.White, RoundedCornerShape(24.dp)) else Modifier)
-                        .clip(RoundedCornerShape(24.dp)).clickable { EarbudsRepo.setNoise(n) },
-                        contentAlignment = Alignment.Center) {
-                        M(n.short.uppercase(), 11, if (sel) Ink else Grey, FontWeight.Medium)
-                    }
+        Box(Modifier.fillMaxWidth().height(250.dp)) {
+            Canvas(Modifier.matchParentSize()) {
+                val step = 16.dp.toPx()
+                var y = step / 2
+                while (y < size.height) {
+                    var x = step / 2
+                    while (x < size.width) { drawCircle(Color(0xFFD6D6DB), 1.3.dp.toPx(), Offset(x, y)); x += step }
+                    y += step
                 }
             }
+            Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(40.dp)) {
+                BudCol("L", st.left, false); BudCol("R", st.right, true)
+            }
         }
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Tile("Volume enhancer", if (st.ven) "On" else "Off", st.ven, Modifier.weight(1f)) { EarbudsRepo.setFlag("ven", !st.ven) }
-            Tile("Spatial audio", if (st.spatial) "On" else "Off", st.spatial, Modifier.weight(1f)) { EarbudsRepo.setFlag("spatial", !st.spatial) }
+        Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
+            Row(Modifier.clip(RoundedCornerShape(20.dp)).background(Color.White).padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(7.dp).clip(RoundedCornerShape(4.dp)).background(if (st.case >= 0) Color(0xFF2ECC40) else Color(0xFFBBBBBB)))
+                Spacer(Modifier.width(8.dp))
+                M("CASE  ${if (st.case < 0) "--" else "${st.case}%"}", 12, w = FontWeight.Medium)
+            }
         }
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Tile("EQ mode", st.eq, false, Modifier.weight(1f)) { go("eq") }
-            Tile("Game mode", if (st.game) "Low latency" else "Off", st.game, Modifier.weight(1f)) { EarbudsRepo.setFlag("game", !st.game) }
+
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)).background(Color(0xFFF8F8F9)).padding(16.dp)) {
+            Card2 {
+                M("NOISE CONTROL", 11, Grey)
+                M(st.noise.label, 18, w = FontWeight.Medium, m = Modifier.padding(vertical = 6.dp))
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Color(0xFFE4E4E7)).padding(4.dp)) {
+                    st.brand.modes.forEach { n ->
+                        val sel = st.noise == n
+                        Box(Modifier.weight(1f).height(44.dp)
+                            .then(if (sel) Modifier.shadow(2.dp, RoundedCornerShape(24.dp)).background(Color.White, RoundedCornerShape(24.dp)) else Modifier)
+                            .clip(RoundedCornerShape(24.dp)).clickable { EarbudsRepo.setNoise(n) },
+                            contentAlignment = Alignment.Center) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (sel) { Box(Modifier.size(6.dp).clip(RoundedCornerShape(3.dp)).background(Red)); Spacer(Modifier.width(6.dp)) }
+                                M(n.short.uppercase(), 11, if (sel) Ink else Grey, FontWeight.Medium)
+                            }
+                        }
+                    }
+                }
+                M("Mode not switching? Calibrate →", 11, Red, m = Modifier.padding(top = 10.dp).clickable { go("calib") })
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Tile("Volume enhancer", if (st.ven) "On" else "Off", st.ven, Modifier.weight(1f)) { EarbudsRepo.setFlag("ven", !st.ven) }
+                Tile("Spatial audio", if (st.spatial) "On" else "Off", st.spatial, Modifier.weight(1f)) { EarbudsRepo.setFlag("spatial", !st.spatial) }
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Tile("EQ mode", st.eq, false, Modifier.weight(1f)) { go("eq") }
+                Tile("Game mode", if (st.game) "Low latency" else "Off", st.game, Modifier.weight(1f)) { EarbudsRepo.setFlag("game", !st.game) }
+            }
+            Spacer(Modifier.height(20.dp))
+            M("OTHER", 11, Grey, m = Modifier.padding(bottom = 8.dp, start = 4.dp))
+            NavRow("Button settings", "Double tap · triple tap · long press") { go("buttons") }
+            NavRow("Camera settings", "Shutter & camera shortcuts") { go("camera") }
+            NavRow("Find my earbuds", "Ring left or right bud") { go("findbuds") }
+            NavRow("Find my phone", "Ring this phone from your earbuds") { go("findphone") }
+            NavRow("Headsets", "Add or switch realme / boAt") { go("devices") }
+            NavRow("Protocol & debug", "Commands, battery rule, packet log") { go("protocol") }
+            Spacer(Modifier.height(24.dp))
         }
-        Spacer(Modifier.height(20.dp))
-        M("OTHER", 11, Grey, m = Modifier.padding(bottom = 8.dp, start = 4.dp))
-        NavRow("Button settings", "Double tap · triple tap · long press") { go("buttons") }
-        NavRow("Camera settings", "Shutter & camera shortcuts") { go("camera") }
-        NavRow("Find my earbuds", "Ring left or right bud") { go("findbuds") }
-        NavRow("Find my phone", "Ring this phone from your earbuds") { go("findphone") }
-        NavRow("Devices", "Pick realme / boAt earbuds") { go("devices") }
-        NavRow("Protocol & debug", "Command table, battery rule, packet log") { go("protocol") }
-        Spacer(Modifier.height(24.dp))
     }
 }
 
@@ -276,33 +315,75 @@ class MainActivity : ComponentActivity() {
 
 @SuppressLint("MissingPermission")
 @Composable fun DevicesScreen(st: State, back: () -> Unit) {
-    var brand by remember { mutableStateOf(if (st.brand == Brand.DEMO) Brand.REALME else st.brand) }
+    var brand by remember { mutableStateOf(Brand.REALME) }
     val bonded = try { BluetoothAdapter.getDefaultAdapter()?.bondedDevices?.toList() ?: emptyList() } catch (e: Exception) { emptyList() }
-    Page("Devices", back) {
-        M("EARPHONE BRAND", 11, Grey, m = Modifier.padding(start = 4.dp, bottom = 8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Brand.values().filter { it != Brand.DEMO }.forEach { b ->
-                Box(Modifier.clip(RoundedCornerShape(20.dp)).background(if (brand == b) Ink else Color.White)
-                    .clickable { brand = b }.padding(horizontal = 18.dp, vertical = 10.dp)) {
-                    M(b.label, 13, if (brand == b) Color.White else Ink)
+    Page("Headsets", back) {
+        if (st.saved.isNotEmpty()) {
+            M("MY HEADSETS — TAP TO SWITCH", 11, Grey, m = Modifier.padding(start = 4.dp, bottom = 8.dp))
+            st.saved.forEach { d ->
+                Card2(Modifier.padding(bottom = 8.dp), { EarbudsRepo.switchTo(d.addr); back() }) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) { M(d.name, 14); M(d.brand.label, 11, Grey) }
+                        if (d.addr == st.address && st.brand != Brand.DEMO) M("●", 14, Red)
+                        M("✕", 16, Grey, m = Modifier.clickable { EarbudsRepo.removeSaved(d.addr) }.padding(start = 14.dp))
+                    }
                 }
             }
+            Spacer(Modifier.height(12.dp))
         }
-        Spacer(Modifier.height(16.dp))
-        M("PAIRED DEVICES — TAP TO CONNECT", 11, Grey, m = Modifier.padding(start = 4.dp, bottom = 8.dp))
-        if (bonded.isEmpty()) M("No paired devices. Pair your earbuds in Android Bluetooth settings, then come back (and allow Nearby devices permission).", 12, Grey)
+        M("ADD A HEADSET", 11, Grey, m = Modifier.padding(start = 4.dp, bottom = 4.dp))
+        M("Brand is detected from the device name. Use these only if it isn't.", 11, Grey, m = Modifier.padding(start = 4.dp, bottom = 8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Brand.values().filter { it != Brand.DEMO }.forEach { b -> Chip(b.label, brand == b) { brand = b } }
+        }
+        Spacer(Modifier.height(12.dp))
+        if (bonded.isEmpty()) M("No paired devices. Pair your earbuds in Android Bluetooth settings first (and allow Nearby devices permission).", 12, Grey)
         bonded.forEach { d ->
-            val sel = st.address == d.address && st.brand != Brand.DEMO
-            Card2(Modifier.padding(bottom = 8.dp), { EarbudsRepo.select(d.address, d.name ?: d.address, brand); back() }) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) { M(d.name ?: d.address, 14); M(d.address, 11, Grey) }
-                    if (sel) M("●", 14, Red)
-                }
+            val nm = d.name ?: d.address
+            val g = guessBrand(nm)
+            val use = g ?: brand
+            Card2(Modifier.padding(bottom = 8.dp), { EarbudsRepo.select(d.address, nm, use); back() }) {
+                M(nm, 14)
+                M("${d.address} · ${use.label}${if (g != null) " (auto)" else ""}", 11, Grey)
             }
         }
         Spacer(Modifier.height(12.dp))
         NavRow("Use demo earbuds", "Try every control without hardware") { EarbudsRepo.useDemo(); back() }
     }
+}
+
+@Composable fun CalibScreen(st: State, back: () -> Unit) = Page("Calibrate noise modes", back) {
+    var last by remember { mutableStateOf(-1) }
+    M("Tap a value, listen to your earbuds, then save it for the mode you heard. Do it once per mode.", 12, Grey)
+    Spacer(Modifier.height(12.dp))
+    Card2 {
+        M("TRY VALUE", 11, Grey)
+        Spacer(Modifier.height(6.dp))
+        (0..7).chunked(4).forEach { row ->
+            Row(Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { v -> Chip("0x0$v", last == v) { last = v; EarbudsRepo.tryNoiseValue(v) } }
+            }
+        }
+    }
+    if (last >= 0) {
+        Spacer(Modifier.height(10.dp))
+        Card2 {
+            M("Tried 0x0$last — what did the earbuds do?", 12)
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(Noise.ANC to "ANC", Noise.TRANSPARENCY to "Transp.", Noise.OFF to "Off").forEach { (n, l) ->
+                    Button({ EarbudsRepo.saveNoiseValue(n, last) }, Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Ink)) { M("Save $l", 11, Color.White) }
+                }
+            }
+        }
+    }
+    Spacer(Modifier.height(10.dp))
+    Button({ EarbudsRepo.resetNoise() }, colors = ButtonDefaults.buttonColors(containerColor = Color.White)) { M("Reset to defaults", 12) }
+    Spacer(Modifier.height(10.dp))
+    if (st.msg.isNotEmpty()) M(st.msg, 11, Red)
+    M("LOG", 11, Grey, m = Modifier.padding(top = 8.dp))
+    Card2 { st.log.take(8).forEach { M(it, 10) }; if (st.log.isEmpty()) M("—", 10, Grey) }
 }
 
 @Composable fun ProtocolScreen(st: State, back: () -> Unit) = Page("Protocol & debug", back) {

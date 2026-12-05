@@ -10,8 +10,19 @@ android {
         applicationId = "com.falah.buds"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
+    }
+    signingConfigs {
+        create("fixed") {
+            storeFile = file("buds.keystore")
+            storePassword = "budspass"
+            keyAlias = "buds"
+            keyPassword = "budspass"
+        }
+    }
+    buildTypes {
+        getByName("debug") { signingConfig = signingConfigs.getByName("fixed") }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
